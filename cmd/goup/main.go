@@ -1,6 +1,7 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -10,6 +11,24 @@ import (
 )
 
 func main() {
+	exportPath := flag.String(
+		"export",
+		"",
+		"Optional path to auto-export results (csv or json). Falls back to GOUP_EXPORT_PATH env.",
+	)
+	exportOnlyVerified := flag.Bool(
+		"export-only-verified",
+		false,
+		"Export only rows that were verified (not unknown).",
+	)
+	workers := flag.Int(
+		"workers",
+		5,
+		"Number of concurrent validators (can also set GOUP_WORKERS).",
+	)
+
+	flag.Parse()
+
 	// Header
 	fmt.Println(ui.HeaderStyle.Render("✉️  EMAILGEN"))
 	fmt.Println(ui.SubtitleStyle.Render("Generate professional email permutations"))
@@ -23,7 +42,11 @@ func main() {
 
 	switch mode {
 	case ui.BasicMode:
-		app.RunBasicMode()
+		app.RunBasicMode(app.BasicOptions{
+			Workers:            *workers,
+			ExportPath:         *exportPath,
+			ExportOnlyVerified: *exportOnlyVerified,
+		})
 	default:
 		fmt.Println(ui.MutedStyle.Render("Advanced mode coming soon."))
 	}

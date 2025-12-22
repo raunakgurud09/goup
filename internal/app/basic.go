@@ -2,6 +2,10 @@ package app
 
 import (
 	"fmt"
+	"os"
+	"strconv"
+	"strings"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -10,9 +14,19 @@ import (
 	"goup/internal/validator"
 )
 
-func RunBasicMode() {
+type BasicOptions struct {
+	Workers            int
+	ExportPath         string
+	ExportOnlyVerified bool
+}
+
+func RunBasicMode(opts BasicOptions) {
 	// 1️⃣ Ask user input
-	input := ui.AskUser()
+	input := normalizeInput(ui.AskUser())
+	if err := validateInput(input); err != nil {
+		fmt.Println(ui.ErrorStyle.Render(err.Error()))
+		return
+	}
 
 	// 2️⃣ Generate email combinations
 	emails := generator.GenerateEmails(
@@ -22,6 +36,11 @@ func RunBasicMode() {
 		},
 		input.Domain,
 	)
+
+	if len(emails) == 0 {
+		fmt.Println(ui.ErrorStyle.Render("Could not generate any email permutations. Please retry with a first and last name."))
+		return
+	}
 
 	// 3️⃣ Show generated emails
 	fmt.Println()
@@ -49,7 +68,17 @@ func RunBasicMode() {
 	fmt.Println()
 	fmt.Println(ui.SuccessStyle.Render("Checking email availability:"))
 
-	results := validator.ValidateEmailsStream(emails, 5)
+	workers := opts.Workers
+	if envWorkers := os.Getenv("GOUP_WORKERS"); envWorkers != "" {
+		if parsed, err := strconv.Atoi(envWorkers); err == nil {
+			workers = parsed
+		}
+	}
+	if workers < 1 {
+		workers = 1
+	}
+
+	results := validator.ValidateEmailsStream(emails, workers)
 
 	p := tea.NewProgram(
 		ui.NewProgressModel(emails, results),
@@ -64,10 +93,46 @@ func RunBasicMode() {
 	progress := progressModel.(ui.ProgressModel)
 
 	fmt.Println()
-	ui.PromptExportCSV(progress.Results())
+	ui.PrintSummary(progress.Results())
+	fmt.Println()
+
+	exportPath := opts.ExportPath
+	if envExport := os.Getenv("GOUP_EXPORT_PATH"); envExport != "" && exportPath == "" {
+		exportPath = envExport
+	}
+
+	ui.HandleExport(ui.ExportOptions{
+		Path:         exportPath,
+		OnlyVerified: opts.ExportOnlyVerified,
+		Domain:       input.Domain,
+		RunAt:        time.Now(),
+	}, progress.Results())
 
 	fmt.Println()
 	fmt.Println(ui.MutedStyle.Render(
 		"Confidence is based on format, MX, and SMTP signals. Some servers intentionally hide results.",
 	))
+}
+
+func validateInput(input ui.UserInput) error {
+	if input.Domain == "" || !strings.Contains(input.Domain, ".") {
+		return fmt.Errorf("Please enter a valid domain (e.g., example.com)")
+	}
+
+	if input.First == "" || input.Last == "" {
+		return fmt.Errorf("First and last name are required to generate permutations")
+	}
+
+	return nil
+}
+
+func normalizeInput(input ui.UserInput) ui.UserInput {
+	trim := func(s string) string {
+		return strings.TrimSpace(s)
+	}
+
+	input.Domain = trim(input.Domain)
+	input.First = trim(input.First)
+	input.Last = trim(input.Last)
+	return input
 }
