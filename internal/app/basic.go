@@ -55,7 +55,16 @@ func RunBasicMode() {
 		ui.NewProgressModel(emails, results),
 	)
 
-	_ = p.Start()
+	progressModel, err := p.Run()
+	if err != nil {
+		fmt.Println(ui.ErrorStyle.Render("Failed to render progress UI: " + err.Error()))
+		return
+	}
+
+	progress := progressModel.(ui.ProgressModel)
+
+	fmt.Println()
+	ui.PromptExportCSV(progress.Results())
 
 	fmt.Println()
 	fmt.Println(ui.MutedStyle.Render(

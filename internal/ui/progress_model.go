@@ -17,6 +17,8 @@ type ProgressModel struct {
 	spinner     spinner.Model
 	results     <-chan validator.Result
 	showExplain bool
+	remaining   int
+	done        bool
 }
 
 func NewProgressModel(
@@ -36,9 +38,10 @@ func NewProgressModel(
 	s.Style = SpinnerStyle
 
 	return ProgressModel{
-		rows:    rows,
-		spinner: s,
-		results: results,
+		rows:      rows,
+		spinner:   s,
+		results:   results,
+		remaining: len(emails),
 	}
 }
 
@@ -57,6 +60,10 @@ func waitForResult(ch <-chan validator.Result) tea.Cmd {
 }
 
 func (m ProgressModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if m.done {
+		return m, tea.Quit
+	}
+
 	switch msg := msg.(type) {
 
 	case spinner.TickMsg:
@@ -76,8 +83,14 @@ func (m ProgressModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					m.rows[i].State = stateUnknown
 				}
 				m.rows[i].Confidence = msg.Confidence
+				m.rows[i].Reason = msg.Reason
+				m.remaining--
 				break
 			}
+		}
+		if m.remaining == 0 {
+			m.done = true
+			return m, tea.Quit
 		}
 		return m, waitForResult(m.results)
 	}
@@ -102,4 +115,17 @@ func (m ProgressModel) View() string {
 	}
 
 	return lipgloss.NewStyle().Padding(1).Render(out)
+}
+
+func (m ProgressModel) Results() []ResultRow {
+	results := make([]ResultRow, len(m.rows))
+	for i, row := range m.rows {
+		results[i] = ResultRow{
+			Email:      row.Email,
+			Status:     row.State.String(),
+			Confidence: row.Confidence,
+			Reason:     row.Reason,
+		}
+	}
+	return results
 }
