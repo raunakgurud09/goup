@@ -30,8 +30,8 @@ func main() {
 	flag.Parse()
 
 	// Header
-	fmt.Println(ui.HeaderStyle.Render("✉️  EMAILGEN"))
-	fmt.Println(ui.SubtitleStyle.Render("Generate professional email permutations"))
+	fmt.Println(ui.HeaderStyle.Render("✉️  GOUP"))
+	fmt.Println(ui.SubtitleStyle.Render("Generate and validate professional email permutations"))
 
 	// Mode selector
 	modeProgram := tea.NewProgram(ui.NewModeSelector())
@@ -47,7 +47,13 @@ func main() {
 			ExportPath:         *exportPath,
 			ExportOnlyVerified: *exportOnlyVerified,
 		})
+	case ui.AdvancedMode:
+		app.RunAdvancedMode(app.BasicOptions{
+			Workers:            *workers,
+			ExportPath:         *exportPath,
+			ExportOnlyVerified: *exportOnlyVerified,
+		})
 	default:
-		fmt.Println(ui.MutedStyle.Render("Advanced mode coming soon."))
+		fmt.Println(ui.MutedStyle.Render("Unknown mode."))
 	}
 }

@@ -115,8 +115,8 @@ func RunBasicMode(opts BasicOptions) {
 }
 
 func validateInput(input ui.UserInput) error {
-	if input.Domain == "" || !strings.Contains(input.Domain, ".") {
-		return fmt.Errorf("Please enter a valid domain (e.g., example.com)")
+	if err := validateDomain(input.Domain); err != nil {
+		return err
 	}
 
 	if input.First == "" || input.Last == "" {
@@ -135,4 +135,11 @@ func normalizeInput(input ui.UserInput) ui.UserInput {
 	input.First = trim(input.First)
 	input.Last = trim(input.Last)
 	return input
+}
+
+func validateDomain(domain string) error {
+	if domain == "" || !strings.Contains(domain, ".") {
+		return fmt.Errorf("Please enter a valid domain (e.g., example.com)")
+	}
+	return nil
 }

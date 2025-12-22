@@ -1,3 +1,27 @@
 
 
+# Build artifacts
+goup
+goup.exe
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Go artifacts
+bin/
+*.test
+coverage.*
+
+# macOS noise
+.DS_Store
+
+# Editor/IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Local data
 *.csv
+results.json

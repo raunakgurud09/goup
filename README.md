@@ -1,23 +1,30 @@
-# ✉️ EmailGen
+# ✉️ goup
 
-EmailGen is a CLI that generates likely email permutations for a person at a company, validates them (format, MX, SMTP), and exports results to CSV or JSON. Built with Bubble Tea + Lip Gloss for a pleasant terminal experience.
+goup is a CLI that generates likely email permutations for a person at a company, validates them (format, MX, SMTP), and exports results to CSV or JSON. Built with Bubble Tea + Lip Gloss for a pleasant terminal experience.
 
 ```
-  ______        _ _      _____
- |  ____|      (_) |    / ____|
- | |__   _ __   _| |__ | |  __   ___ _ __
- |  __| | '_ \ | | '_ \| | |_ | / _ \ '__|
- | |____| | | || | |_) | |__| ||  __/ |
- |______|_| |_|/ |_.__/ \_____| \___|_|
-            |__/
+   _____                 _
+  / ____|               | |
+ | |  __   ___   _   _  | |  ___   _ __    ___
+ | | |_ | / _ \ | | | | | | / _ \ | '_ \  / __|
+ | |__| || (_) || |_| | | || (_) || | | || (__
+  \_____| \___/  \__,_| |_| \___/ |_| |_| \___|
 ```
 
-## Install
+## Install & run
 
-Clone the repo and build:
+Clone the repo, then install the CLI so `goup` is on your PATH:
 
 ```bash
-go build -o emailgen ./cmd/goup
+go install ./cmd/goup
+```
+
+By default Go installs binaries to `$GOPATH/bin` (often `~/go/bin`). Make sure that directory is on your PATH.
+
+Or run directly from the repo without installing:
+
+```bash
+go run ./cmd/goup
 ```
 
 ## Quick start
@@ -25,7 +32,7 @@ go build -o emailgen ./cmd/goup
 Run the binary with the default interactive flow:
 
 ```bash
-./emailgen
+goup
 ```
 
 You will be asked for:
@@ -35,6 +42,10 @@ You will be asked for:
 - Last name
 - Confirmation of generated permutations
 - Whether to export results
+
+### Advanced mode (bulk names)
+
+Select **Advance** in the mode picker to process multiple people for the same domain. Enter first/last names line by line; leave first name blank to finish. The rest of the flow (confirmation, validation, export) remains the same.
 
 ## Commands and flags
 
@@ -46,10 +57,10 @@ Examples:
 
 ```bash
 # Run with 10 workers and auto-export to CSV
-./emailgen -workers 10 -export results.csv
+goup -workers 10 -export results.csv
 
 # Auto-export JSON, skipping unknowns
-./emailgen -export results.json -export-only-verified
+goup -export results.json -export-only-verified
 ```
 
 ## Interactive prompts

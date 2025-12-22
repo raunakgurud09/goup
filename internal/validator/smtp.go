@@ -36,8 +36,8 @@ func smtpRCPTCheck(email string) EmailStatus {
 	}
 	defer client.Quit()
 
-	_ = client.Hello("emailgen.local")
-	_ = client.Mail("check@emailgen.local")
+	_ = client.Hello("goup.local")
+	_ = client.Mail("check@goup.local")
 
 	if err := client.Rcpt(email); err != nil {
 		return Invalid
