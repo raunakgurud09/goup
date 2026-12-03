@@ -11,6 +11,38 @@ goup is a CLI that generates likely email permutations for a person at a company
   \_____| \___/  \__,_| |_| \___/ |_| |_| \___|
 ```
 
+## How it works
+
+```mermaid
+flowchart LR
+    I[Name + domain] --> G[Generator:<br/>email permutations]
+    G --> J([jobs channel])
+    J --> W1[Worker 1]
+    J --> W2[Worker 2]
+    J --> W3[Worker n]
+    W1 & W2 & W3 --> R([results channel])
+    R --> UI[Bubble Tea UI:<br/>live progress]
+    UI --> E[CSV / JSON export]
+```
+
+Validation runs on a pool of goroutines (5 by default) that read addresses from one channel and stream results to another, so the progress view updates as each check finishes.
+
+Each address goes through three checks, cheapest first, and stops at the first failure:
+
+```mermaid
+flowchart TD
+    A[address] --> F{Format valid?}
+    F -- no --> X1[invalid · confidence 0]
+    F -- yes --> M{Domain has MX records?}
+    M -- no --> X2[invalid · confidence 15]
+    M -- yes --> S{SMTP RCPT TO on port 25}
+    S -- accepted --> V[valid · confidence 100]
+    S -- rejected --> X3[invalid · confidence 40]
+    S -- "no clear answer" --> U[unknown · confidence 60]
+```
+
+The SMTP step opens a connection to the domain's mail server and asks whether it would accept mail for the address, without sending anything. Many servers accept every address or refuse to say, which is why `unknown` is a first-class result and not an error.
+
 ## Install & run
 
 Clone the repo, then install the CLI so `goup` is on your PATH:
